@@ -4,7 +4,7 @@
 @define-color active  #4497a9;
 @define-color urgent  #770000;
 @define-color white   #ffffff;
-@define-color sep     #222436;
+@define-color sep     #78797d;
 
 * {
     font-family: JetBrainsMono Nerd Font;
@@ -58,13 +58,15 @@ window#waybar,
     padding: 0 10px;
 }
 
-/* separators: drawn as borders so they disappear together with the module */
-#tray {
-    border-right: 1px solid @sep;
-}
-#clock.date,
-#clock.time {
-    border-left: 1px solid @sep;
+/* separators: a short line on the left of every module except the first in each section.
+   drawn on the module itself, so it disappears together with the module */
+.modules-left > widget:not(:first-child) > *,
+.modules-center > widget:not(:first-child) > *,
+.modules-right > widget:not(:first-child) > * {
+    background-image: linear-gradient(@sep, @sep);
+    background-size: 1.5px 70%;
+    background-position: left center;
+    background-repeat: no-repeat;
 }
 
 tooltip label {
