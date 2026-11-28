@@ -48,3 +48,21 @@ else
   }
 end
 vim.o.showcmd = true
+
+-- verilog
+vim.filetype.add({
+	extension = {
+		v = "verilog",
+		vh = "verilog",
+		sv = "systemverilog",
+		svh = "systemverilog",
+	},
+})
+
+vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
+	pattern = { "*.v", "*.vh" },
+	callback = function()
+		vim.bo.filetype = "verilog"
+		vim.bo.syntax = "verilog"
+	end,
+})
