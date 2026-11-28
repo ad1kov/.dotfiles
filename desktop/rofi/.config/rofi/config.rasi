@@ -14,10 +14,10 @@ configuration {
 @theme "/dev/null"
 
 * {
-    bg: #04060a;
-    fg: #959dcb;
-    accent: #252530;
-    border-color: #7aa2f7;
+    bg: #1F2024;
+    fg: #bcbdc8;
+    accent: #484C58;
+    border-color: #484C58;
     
     background-color: transparent;
     text-color: @fg;
