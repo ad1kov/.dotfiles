@@ -1,18 +1,14 @@
 return {
-  {
-    "folke/tokyonight.nvim",
-    lazy = false,
-    priority = 1000,
-    opts = {
+  "metalelf0/black-metal-theme-neovim",
+  lazy = false,
+  priority = 1000,
+  config = function()
+    require("black-metal").setup({
+      theme = "darkthrone",
       transparent = true,
-      styles = {
-        sidebars = "transparent",
-        floats = "transparent",
-      },
-    },
-    config = function(_, opts)
-      require("tokyonight").setup(opts)
-      vim.cmd([[colorscheme tokyonight]])
-    end,
-  },
+      -- optional configuration here, e.g.:
+      trve = true, -- switch this to false if you want light variants
+    })
+    require("black-metal").load()
+  end,
 }
