@@ -1,6 +1,6 @@
-@define-color bg      #141414;
+@define-color bg      #1F2024;
 @define-color fg      #bcbdc8;
-@define-color accent  #888888;
+@define-color accent  #484C58;
 @define-color active  #4497a9;
 @define-color urgent  #770000;
 @define-color white   #ffffff;
@@ -37,9 +37,9 @@ window#waybar,
     background-image: none;
 }
 #workspaces button.active {
-    color: @bg;
+    color: @fg;
     background-color: @accent;
-    background-image: linear-gradient(@bg, @bg);
+    background-image: linear-gradient(@fg, @fg);
 }
 #workspaces button.active.empty {
     background-image: none;
