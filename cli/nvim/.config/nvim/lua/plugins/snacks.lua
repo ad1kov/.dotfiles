@@ -1,3 +1,11 @@
+local project_dirs = {
+    vim.fn.expand("~/work"),
+    vim.fn.expand("~/school"),
+    vim.fn.expand("~/projects"),
+}
+
+local config_dir = vim.fn.resolve(vim.fn.stdpath("config"))
+
 return {
     "folke/snacks.nvim",
     priority = 1000,
@@ -10,11 +18,6 @@ return {
             lazygit = { enabled = false },
             picker = {
                 enabled = true,
-                dirs = {
-                    vim.fn.expand("~/work"),
-                    vim.fn.expand("~/school"),
-                    vim.fn.expand("~/projects"),
-                },
                 exclude = {
                     ".git",
                     "node_modules",
@@ -93,7 +96,7 @@ return {
                             key = "c",
                             desc = "Config Files",
                             action = function()
-                                Snacks.picker.files({ dirs = { vim.fn.stdpath("config") } })
+                                Snacks.picker.files({ dirs = { config_dir } })
                             end,
                         },
                         {
@@ -101,7 +104,7 @@ return {
                             key = "s",
                             desc = "Search Config",
                             action = function()
-                                Snacks.picker.grep({ dirs = { vim.fn.stdpath("config") } })
+                                Snacks.picker.grep({ dirs = { config_dir } })
                             end,
                         },
                         { icon = " ", key = "q", desc = "Quit", action = ":qa" },
@@ -129,6 +132,12 @@ return {
         vim.keymap.set("n", "<leader>fg", function()
             Snacks.picker.grep()
         end, { desc = "Live Grep" })
+        vim.keymap.set("n", "<leader>fp", function()
+            Snacks.picker.files({ dirs = project_dirs })
+        end, { desc = "Find Files (all projects)" })
+        vim.keymap.set("n", "<leader>fP", function()
+            Snacks.picker.grep({ dirs = project_dirs })
+        end, { desc = "Grep (all projects)" })
         vim.keymap.set("n", "<leader>fr", function()
             Snacks.picker.recent()
         end, { desc = "Recent Files" })
@@ -148,10 +157,10 @@ return {
             Snacks.picker.diagnostics()
         end, { desc = "Diagnostics" })
         vim.keymap.set("n", "<leader>fc", function()
-            Snacks.picker.files({ dirs = { vim.fn.stdpath("config") } })
+            Snacks.picker.files({ dirs = { config_dir } })
         end, { desc = "Neovim Config Files" })
         vim.keymap.set("n", "<leader>fC", function()
-            Snacks.picker.grep({ dirs = { vim.fn.stdpath("config") } })
+            Snacks.picker.grep({ dirs = { config_dir } })
         end, { desc = "Grep Neovim Config" })
         vim.keymap.set("n", "<leader>ft", function()
             Snacks.picker.grep({

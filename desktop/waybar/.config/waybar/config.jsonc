@@ -25,10 +25,10 @@
     },
 
     "bluetooth": {
-        "format-on": "bt",
-        "format-off": "bt off",
+        "format-on": "bl",
+        "format-off": "bl off",
         "format-no-controller": "",
-        "format-connected": "bt on",
+        "format-connected": "bl +",
         "tooltip-format-connected": "{device_alias}",
         "on-click": "blueman-manager"
     },
@@ -40,8 +40,8 @@
     },
 
     "battery": {
-        "format": "b {capacity}%",
-        "format-charging": "b {capacity}%+",
+        "format": "bat {capacity}%",
+        "format-charging": "bat {capacity}%+",
         "tooltip-format": "{capacity}% ({time})",
         "states": {
             "warning": 20,
