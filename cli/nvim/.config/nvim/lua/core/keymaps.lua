@@ -34,9 +34,9 @@ vim.keymap.set("n", "<C-a>", "ggVG", { desc = "Select all" })
 
 -- editing
 vim.keymap.set({ "n", "i", "v" }, "<C-s>", "<cmd>w<cr>", { desc = "Save file" })
-vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv", { desc = "Move lines down" })
-vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move lines up" })
-vim.keymap.set("n", "J", "mzJ`z")
+-- J/K disabled so an accidental caps lock can't join or move lines
+vim.keymap.set({ "n", "v" }, "J", "<Nop>")
+vim.keymap.set("v", "K", "<Nop>")
 vim.keymap.set("i", "<C-c>", "<Esc>")
 vim.keymap.set("v", "<", "<gv", opts)
 vim.keymap.set("v", ">", ">gv", opts)
