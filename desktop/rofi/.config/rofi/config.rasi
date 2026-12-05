@@ -2,7 +2,7 @@ configuration {
     modi: "drun,run";
     font: "monospace 16";
     show-icons: false;
-    terminal: "kitty";
+    terminal: "kitty -1";
     drun-display-format: "{name}";
     location: 0;
     disable-history: false;
