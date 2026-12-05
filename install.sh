@@ -4,6 +4,7 @@
 #   ./install.sh cli        CLI packages only (nvim, zsh, tmux, ...)
 #   ./install.sh full       CLI + desktop packages, then build dwm
 #   ./install.sh dwm        (re)build dwm into ~/.local/bin after editing suckless/dwm/config.h
+#   ./install.sh session    add the dwm entry to the login manager (ly), needs sudo
 #   ./install.sh uninstall  remove all symlinks (files in the repo are untouched)
 # Existing files that would block a link are moved to ~/.dotfiles-backup/<timestamp>/.
 set -euo pipefail
@@ -72,6 +73,12 @@ build_dwm() { # dwm lives in suckless/dwm (not stowed), installed to ~/.local/bi
   echo "    installed $TARGET/.local/bin/dwm"
 }
 
+install_session() { # login manager entry, the only file that lives outside $HOME
+  echo "==> session"
+  sudo install -Dm644 "$DOTFILES/system/xsessions/dwm.desktop" /usr/share/xsessions/dwm.desktop
+  echo "    installed /usr/share/xsessions/dwm.desktop"
+}
+
 mode=${1:-}
 if [[ -z $mode ]]; then
   echo "What do you want to install?"
@@ -89,8 +96,13 @@ case $mode in
   cli)       prune_stale; stow_group cli -R ;;
   full)      prune_stale; stow_group cli -R; stow_group desktop -R; build_dwm ;;
   dwm)       build_dwm ;;
+  session)   install_session ;;
   uninstall) stow_group cli -D; [[ -d $DOTFILES/desktop ]] && stow_group desktop -D ;;
-  *) echo "usage: $0 [cli|full|dwm|uninstall]" >&2; exit 1 ;;
+  *) echo "usage: $0 [cli|full|dwm|session|uninstall]" >&2; exit 1 ;;
 esac
+
+if [[ $mode == full && ! -f /usr/share/xsessions/dwm.desktop ]]; then
+  echo "note: run './install.sh session' (sudo) to add dwm to the login screen"
+fi
 
 echo "done."
