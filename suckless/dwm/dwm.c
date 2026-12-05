@@ -54,6 +54,11 @@
 #define WIDTH(X)                ((X)->w + 2 * (X)->bw)
 #define HEIGHT(X)               ((X)->h + 2 * (X)->bw)
 #define TAGMASK                 ((1 << LENGTH(tags)) - 1)
+/* real X window geometry: the visible client area plus its _GTK_FRAME_EXTENTS */
+#define WINX(C)                 ((C)->x - (C)->fe[0])
+#define WINY(C)                 ((C)->y - (C)->fe[2])
+#define WINW(C)                 ((C)->w + (C)->fe[0] + (C)->fe[1])
+#define WINH(C)                 ((C)->h + (C)->fe[2] + (C)->fe[3])
 #define TEXTW(X)                (drw_fontset_getwidth(drw, (X)) + lrpad)
 
 #define SYSTEM_TRAY_REQUEST_DOCK    0
@@ -71,11 +76,11 @@
 
 /* enums */
 enum { CurNormal, CurResize, CurMove, CurLast }; /* cursor */
-enum { SchemeNorm, SchemeSel }; /* color schemes */
+enum { SchemeNorm, SchemeSel, SchemeSep }; /* color schemes */
 enum { NetSupported, NetWMName, NetWMState, NetWMCheck,
        NetSystemTray, NetSystemTrayOP, NetSystemTrayOrientation, NetSystemTrayOrientationHorz,
        NetWMFullscreen, NetActiveWindow, NetWMWindowType,
-       NetWMWindowTypeDialog, NetClientList, NetLast }; /* EWMH atoms */
+       NetWMWindowTypeDialog, NetClientList, GTKFrameExtents, NetLast }; /* EWMH atoms */
 enum { Manager, Xembed, XembedInfo, XLast }; /* Xembed atoms */
 enum { WMProtocols, WMDelete, WMState, WMTakeFocus, WMLast }; /* default atoms */
 enum { ClkTagBar, ClkLtSymbol, ClkStatusText, ClkWinTitle,
@@ -107,6 +112,7 @@ struct Client {
 	int bw, oldbw;
 	unsigned int tags;
 	int isfixed, isfloating, isurgent, neverfocus, oldstate, isfullscreen;
+	int fe[4]; /* _GTK_FRAME_EXTENTS: left, right, top, bottom (CSD shadow area) */
 	Client *next;
 	Client *snext;
 	Monitor *mon;
@@ -169,6 +175,10 @@ static void arrangemon(Monitor *m);
 static void attach(Client *c);
 static void attachbottom(Client *c);
 static void centerclient(Client *c);
+static int drawstatus(int x, int draw);
+static void restart(const Arg *arg);
+static int statuswidth(void);
+static void updateframeextents(Client *c);
 static Client *dirclient(Client *c, int dir);
 static void focusdir(const Arg *arg);
 static void focuslast(const Arg *arg);
@@ -303,6 +313,7 @@ static void (*handler[LASTEvent]) (XEvent *) = {
 };
 static Atom wmatom[WMLast], netatom[NetLast], xatom[XLast];
 static int running = 1;
+static int restarting = 0;
 static Cur *cursor[CurLast];
 static Clr **scheme;
 static Display *dpy;
@@ -516,6 +527,70 @@ viewadjacent(const Arg *arg)
 		}
 }
 
+/* status text: modules separated by \x1f, each padded by statuspad px with a
+ * thin separator line between them (like waybar). returns the total width. */
+int
+drawstatus(int x, int draw)
+{
+	char buf[sizeof stext], *seg, *next;
+	int w = 0, segw;
+
+	if (!stext[0])
+		return 0;
+	strcpy(buf, stext);
+	for (seg = buf; seg; seg = next) {
+		if ((next = strchr(seg, '\x1f')))
+			*next++ = '\0';
+		segw = TEXTW(seg) - lrpad + 2 * statuspad;
+		if (draw) {
+			drw_setscheme(drw, scheme[SchemeNorm]);
+			drw_text(drw, x + w, 0, segw, bh, statuspad, seg, 0);
+		}
+		w += segw;
+		if (next) {
+			if (draw) {
+				drw_setscheme(drw, scheme[SchemeNorm]);
+				drw_rect(drw, x + w, 0, sepwidth, bh, 1, 1);
+				drw_setscheme(drw, scheme[SchemeSep]);
+				drw_rect(drw, x + w, bh * 15 / 100, sepwidth, bh * 70 / 100, 1, 0);
+			}
+			w += sepwidth;
+		}
+	}
+	return w;
+}
+
+int
+statuswidth(void)
+{
+	return drawstatus(0, 0);
+}
+
+void
+restart(const Arg *arg)
+{
+	restarting = 1;
+	running = 0;
+}
+
+void
+updateframeextents(Client *c)
+{
+	int di, i;
+	unsigned long n, dl;
+	unsigned char *p = NULL;
+	Atom da;
+
+	memset(c->fe, 0, sizeof c->fe);
+	if (XGetWindowProperty(dpy, c->win, netatom[GTKFrameExtents], 0L, 4L, False, XA_CARDINAL,
+		&da, &di, &n, &dl, &p) == Success && p) {
+		if (n == 4 && di == 32)
+			for (i = 0; i < 4; i++)
+				c->fe[i] = MAX(0, MIN(((long *)p)[i], 64));
+		XFree(p);
+	}
+}
+
 /* compile-time check if all tags fit into an unsigned int bit array. */
 struct NumTags { char limitexceeded[LENGTH(tags) > 31 ? -1 : 1]; };
 
@@ -701,7 +776,7 @@ buttonpress(XEvent *e)
 			arg.ui = 1 << i;
 		} else if (ev->x < x + TEXTW(selmon->ltsymbol))
 			click = ClkLtSymbol;
-		else if (ev->x > selmon->ww - (int)TEXTW(stext) - getsystraywidth())
+		else if (ev->x > selmon->ww - statuswidth() - getsystraywidth())
 			click = ClkStatusText;
 		else
 			click = ClkWinTitle;
@@ -863,10 +938,10 @@ configure(Client *c)
 	ce.display = dpy;
 	ce.event = c->win;
 	ce.window = c->win;
-	ce.x = c->x;
-	ce.y = c->y;
-	ce.width = c->w;
-	ce.height = c->h;
+	ce.x = WINX(c);
+	ce.y = WINY(c);
+	ce.width = WINW(c);
+	ce.height = WINH(c);
 	ce.border_width = c->bw;
 	ce.above = None;
 	ce.override_redirect = False;
@@ -914,21 +989,22 @@ configurerequest(XEvent *e)
 			c->bw = ev->border_width;
 		else if (c->isfloating || !selmon->lt[selmon->sellt]->arrange) {
 			m = c->mon;
+			/* requests are for the whole X window, c->x/y/w/h is the visible part */
 			if (ev->value_mask & CWX) {
 				c->oldx = c->x;
-				c->x = m->mx + ev->x;
+				c->x = m->mx + ev->x + c->fe[0];
 			}
 			if (ev->value_mask & CWY) {
 				c->oldy = c->y;
-				c->y = m->my + ev->y;
+				c->y = m->my + ev->y + c->fe[2];
 			}
 			if (ev->value_mask & CWWidth) {
 				c->oldw = c->w;
-				c->w = ev->width;
+				c->w = MAX(1, ev->width - c->fe[0] - c->fe[1]);
 			}
 			if (ev->value_mask & CWHeight) {
 				c->oldh = c->h;
-				c->h = ev->height;
+				c->h = MAX(1, ev->height - c->fe[2] - c->fe[3]);
 			}
 			if ((c->x + c->w) > m->mx + m->mw && c->isfloating)
 				c->x = m->mx + (m->mw / 2 - WIDTH(c) / 2); /* center in x direction */
@@ -937,7 +1013,7 @@ configurerequest(XEvent *e)
 			if ((ev->value_mask & (CWX|CWY)) && !(ev->value_mask & (CWWidth|CWHeight)))
 				configure(c);
 			if (ISVISIBLE(c))
-				XMoveResizeWindow(dpy, c->win, c->x, c->y, c->w, c->h);
+				XMoveResizeWindow(dpy, c->win, WINX(c), WINY(c), WINW(c), WINH(c));
 		} else
 			configure(c);
 	} else {
@@ -1040,9 +1116,16 @@ drawbar(Monitor *m)
 
 	/* draw status first so it can be overdrawn by tags later */
 	if (m == selmon) { /* status is only drawn on selected monitor */
-		drw_setscheme(drw, scheme[SchemeNorm]);
-		tw = TEXTW(stext) - lrpad / 2 + 2; /* 2px extra right padding */
-		drw_text(drw, m->ww - tw - stw, 0, tw, bh, lrpad / 2 - 2, stext, 0);
+		tw = statuswidth();
+		drawstatus(m->ww - tw - stw, 1);
+		/* separator between the systray and the status */
+		if (showsystray && systrayonleft && systray && systray->icons && m == systraytomon(m)) {
+			tw += sepwidth;
+			drw_setscheme(drw, scheme[SchemeNorm]);
+			drw_rect(drw, m->ww - tw - stw, 0, sepwidth, bh, 1, 1);
+			drw_setscheme(drw, scheme[SchemeSep]);
+			drw_rect(drw, m->ww - tw - stw, bh * 15 / 100, sepwidth, bh * 70 / 100, 1, 0);
+		}
 	}
 
 	resizebarwin(m);
@@ -1067,7 +1150,7 @@ drawbar(Monitor *m)
 	x = drw_text(drw, x, 0, w, bh, lrpad / 2, m->ltsymbol, 0);
 
 	if ((w = m->ww - tw - stw - x) > bh) {
-		drw_setscheme(drw, scheme[SchemeNorm]);
+		drw_setscheme(drw, scheme[SchemeSel]);
 		drw_rect(drw, x, 0, w, bh, 1, 1);
 	}
 	drw_map(drw, m->barwin, 0, 0, m->ww - stw, bh);
@@ -1395,6 +1478,11 @@ manage(Window w, XWindowAttributes *wa)
 	c->oldbw = wa->border_width;
 
 	updatetitle(c);
+	updateframeextents(c);
+	c->x += c->fe[0];
+	c->y += c->fe[2];
+	c->w = c->oldw = MAX(1, c->w - c->fe[0] - c->fe[1]);
+	c->h = c->oldh = MAX(1, c->h - c->fe[2] - c->fe[3]);
 	if (XGetTransientForHint(dpy, w, &trans) && (t = wintoclient(trans))) {
 		c->mon = t->mon;
 		c->tags = t->tags;
@@ -1430,7 +1518,7 @@ manage(Window w, XWindowAttributes *wa)
 	attachstack(c);
 	XChangeProperty(dpy, root, netatom[NetClientList], XA_WINDOW, 32, PropModeAppend,
 		(unsigned char *) &(c->win), 1);
-	XMoveResizeWindow(dpy, c->win, c->x + 2 * sw, c->y, c->w, c->h); /* some windows require this */
+	XMoveResizeWindow(dpy, c->win, WINX(c) + 2 * sw, WINY(c), WINW(c), WINH(c)); /* some windows require this */
 	setclientstate(c, NormalState);
 	if (c->mon == selmon)
 		unfocus(selmon->sel, 0);
@@ -1608,6 +1696,10 @@ propertynotify(XEvent *e)
 		}
 		if (ev->atom == netatom[NetWMWindowType])
 			updatewindowtype(c);
+		if (ev->atom == netatom[GTKFrameExtents]) {
+			updateframeextents(c);
+			resizeclient(c, c->x, c->y, c->w, c->h);
+		}
 	}
 }
 
@@ -1664,10 +1756,14 @@ resizeclient(Client *c, int x, int y, int w, int h)
 {
 	XWindowChanges wc;
 
-	c->oldx = c->x; c->x = wc.x = x;
-	c->oldy = c->y; c->y = wc.y = y;
-	c->oldw = c->w; c->w = wc.width = w;
-	c->oldh = c->h; c->h = wc.height = h;
+	c->oldx = c->x; c->x = x;
+	c->oldy = c->y; c->y = y;
+	c->oldw = c->w; c->w = w;
+	c->oldh = c->h; c->h = h;
+	wc.x = WINX(c);
+	wc.y = WINY(c);
+	wc.width = WINW(c);
+	wc.height = WINH(c);
 	wc.border_width = c->bw;
 	XConfigureWindow(dpy, c->win, CWX|CWY|CWWidth|CWHeight|CWBorderWidth, &wc);
 	configure(c);
@@ -1983,6 +2079,7 @@ setup(void)
 	netatom[NetWMFullscreen] = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
 	netatom[NetWMWindowType] = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE", False);
 	netatom[NetWMWindowTypeDialog] = XInternAtom(dpy, "_NET_WM_WINDOW_TYPE_DIALOG", False);
+	netatom[GTKFrameExtents] = XInternAtom(dpy, "_GTK_FRAME_EXTENTS", False);
 	netatom[NetClientList] = XInternAtom(dpy, "_NET_CLIENT_LIST", False);
 	xatom[Manager] = XInternAtom(dpy, "MANAGER", False);
 	xatom[Xembed] = XInternAtom(dpy, "_XEMBED", False);
@@ -2043,7 +2140,7 @@ showhide(Client *c)
 		return;
 	if (ISVISIBLE(c)) {
 		/* show clients top down */
-		XMoveWindow(dpy, c->win, c->x, c->y);
+		XMoveWindow(dpy, c->win, WINX(c), WINY(c));
 		if ((!c->mon->lt[c->mon->sellt]->arrange || c->isfloating) && !c->isfullscreen)
 			resize(c, c->x, c->y, c->w, c->h, 0);
 		showhide(c->snext);
@@ -2506,7 +2603,7 @@ updatesystray(void)
 	Client *i;
 	Monitor *m = systraytomon(NULL);
 	unsigned int x = m->mx + m->mw;
-	unsigned int sw = TEXTW(stext) - lrpad + systrayspacing;
+	unsigned int sw = statuswidth() + sepwidth - lrpad / 2;
 	unsigned int w = 1;
 
 	if (!showsystray)
@@ -2517,7 +2614,8 @@ updatesystray(void)
 		/* init systray */
 		if (!(systray = (Systray *)calloc(1, sizeof(Systray))))
 			die("fatal: could not malloc() %u bytes\n", sizeof(Systray));
-		systray->win = XCreateSimpleWindow(dpy, root, x, m->by, w, bh, 0, 0, scheme[SchemeSel][ColBg].pixel);
+		systray->win = XCreateSimpleWindow(dpy, root, x, m->by, w, bh, 0, 0, scheme[SchemeNorm][ColBg].pixel);
+		XSetClassHint(dpy, systray->win, &(XClassHint){"dwmsystray", "dwmsystray"});
 		wa.event_mask        = ButtonPressMask | ExposureMask;
 		wa.override_redirect = True;
 		wa.background_pixel  = scheme[SchemeNorm][ColBg].pixel;
@@ -2741,5 +2839,7 @@ main(int argc, char *argv[])
 	run();
 	cleanup();
 	XCloseDisplay(dpy);
+	if (restarting)
+		execvp(argv[0], argv);
 	return EXIT_SUCCESS;
 }

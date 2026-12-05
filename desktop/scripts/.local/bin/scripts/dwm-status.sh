@@ -2,7 +2,8 @@
 # dwm status bar (replaces waybar's right side): network, bluetooth, volume, battery, date, time.
 # Redraws every second; `pkill -USR1 -x dwm-status.sh` forces an instant refresh (used by volume keys).
 
-SEP="  │  "
+# dwm draws modules split on \x1f with padding and a separator line (statuspad/sepwidth in config.h)
+SEP=$(printf '\037')
 
 net() {
 	for d in /sys/class/net/*; do
@@ -61,7 +62,7 @@ while :; do
 	if [ $((i % 5)) -eq 0 ]; then
 		n=$(net); b=$(bt); ba=$(bat)
 	fi
-	status=" $(join "$n" "$b" "$(vol)" "$ba" "$(date '+%a %d %b')" "$(date '+%H:%M:%S')") "
+	status=$(join "$n" "$b" "$(vol)" "$ba" "$(date '+%a %d %b')" "$(date '+%H:%M:%S')")
 	[ "$status" != "$last" ] && xsetroot -name "$status" && last=$status
 	i=$((i + 1))
 	sleep 1 &

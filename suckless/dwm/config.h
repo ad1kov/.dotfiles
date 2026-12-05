@@ -13,16 +13,20 @@ static const int showbar            = 1;        /* 0 means no bar */
 static const int topbar             = 1;        /* 0 means bottom bar */
 static const int barheight          = 30;       /* minimum bar height in px */
 static const int sloppyfocus        = 0;        /* 1: focus follows mouse, 0: click to focus */
+static const int statuspad          = 8;        /* px on each side of a status module */
+static const int sepwidth           = 2;        /* px width of the line between status modules */
 static const char *fonts[]          = { "JetBrainsMono Nerd Font:pixelsize=20" };
 
 static const char col_bg[]     = "#1F2024";
 static const char col_fg[]     = "#bcbdc8";
-static const char col_accent[] = "#6e94b2";
+static const char col_accent[] = "#484C58"; /* same as rofi's selection */
 static const char col_border[] = "#1c1c24";
+static const char col_sep[]    = "#78797d";
 static const char *colors[][3]      = {
 	/*               fg      bg          border   */
 	[SchemeNorm] = { col_fg, col_bg,     col_border },
-	[SchemeSel]  = { col_bg, col_accent, col_accent },
+	[SchemeSel]  = { col_fg, col_accent, col_accent },
+	[SchemeSep]  = { col_sep, col_bg,    col_bg },
 };
 
 /* tagging */
@@ -79,10 +83,11 @@ tagandview(const Arg *arg)
 #define SCRIPT(name) "$HOME/.local/bin/scripts/" name
 
 /* commands */
-static const char *termcmd[]  = { "kitty", NULL };
+/* kitty -1: windows open from one running kitty (~/.xinitrc starts it hidden), ~60ms instead of ~700ms */
+static const char *termcmd[]  = { "kitty", "-1", NULL };
 static const char *menucmd[]  = { "rofi", "-show", "drun", NULL };
-static const char *yazicmd[]  = { "kitty", "--class", "yazi", "-e", "yazi", NULL };
-static const char *mixercmd[] = { "kitty", "--class", "wiremix", "-e", "wiremix", NULL };
+static const char *yazicmd[]  = { "kitty", "-1", "--class", "yazi", "-e", "yazi", NULL };
+static const char *mixercmd[] = { "kitty", "-1", "--class", "wiremix", "-e", "wiremix", NULL };
 static const char *pickcmd[]  = { "xcolor", "-s", "clipboard", NULL };
 static const char *clipcmd[]  = { "sh", "-c", "CM_LAUNCHER=rofi clipmenu -p clipboard", NULL };
 
@@ -127,6 +132,7 @@ static const Key keys[] = {
 	/* session */
 	{ MODKEY,                       XK_q,      killclient,     {0} },
 	{ MODKEY|SHIFT,                 XK_q,      quit,           {0} },
+	{ MODKEY|SHIFT,                 XK_r,      restart,        {0} },
 	{ CTRL|ALT,                     XK_Escape, quit,           {0} },
 	{ MODKEY,                       XK_b,      togglebar,      {0} },
 
