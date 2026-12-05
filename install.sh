@@ -2,7 +2,8 @@
 # Stow dotfiles into $HOME.
 #   ./install.sh            ask which set to install
 #   ./install.sh cli        CLI packages only (nvim, zsh, tmux, ...)
-#   ./install.sh full       CLI + desktop packages
+#   ./install.sh full       CLI + desktop packages, then build dwm
+#   ./install.sh dwm        (re)build dwm into ~/.local/bin after editing suckless/dwm/config.h
 #   ./install.sh uninstall  remove all symlinks (files in the repo are untouched)
 # Existing files that would block a link are moved to ~/.dotfiles-backup/<timestamp>/.
 set -euo pipefail
@@ -56,11 +57,26 @@ stow_group() { # $1 = group, $2 = stow action flag
   done
 }
 
+prune_stale() { # drop dangling symlinks into this repo (configs that were removed from it)
+  local link
+  while read -r link; do
+    [[ $(readlink "$link") == *"${DOTFILES##*/}"/* ]] || continue
+    rm "$link"
+    echo "    removed dangling link ${link/#$TARGET/\~}"
+  done < <(find "$TARGET" -maxdepth 1 -xtype l; find "$TARGET/.config" "$TARGET/.local/bin" -maxdepth 3 -xtype l 2>/dev/null)
+}
+
+build_dwm() { # dwm lives in suckless/dwm (not stowed), installed to ~/.local/bin, no root needed
+  echo "==> dwm"
+  make -C "$DOTFILES/suckless/dwm" PREFIX="$TARGET/.local" install clean >/dev/null
+  echo "    installed $TARGET/.local/bin/dwm"
+}
+
 mode=${1:-}
 if [[ -z $mode ]]; then
   echo "What do you want to install?"
   echo "  1) cli   - terminal tools only (servers, WSL, ...)"
-  echo "  2) full  - cli + desktop (Wayland, bars, launchers, themes)"
+  echo "  2) full  - cli + desktop (X11, dwm, launchers, themes)"
   read -rp "Choice [1/2]: " choice
   case $choice in
     1|cli) mode=cli ;;
@@ -70,10 +86,11 @@ if [[ -z $mode ]]; then
 fi
 
 case $mode in
-  cli)       stow_group cli -R ;;
-  full)      stow_group cli -R; stow_group desktop -R ;;
+  cli)       prune_stale; stow_group cli -R ;;
+  full)      prune_stale; stow_group cli -R; stow_group desktop -R; build_dwm ;;
+  dwm)       build_dwm ;;
   uninstall) stow_group cli -D; [[ -d $DOTFILES/desktop ]] && stow_group desktop -D ;;
-  *) echo "usage: $0 [cli|full|uninstall]" >&2; exit 1 ;;
+  *) echo "usage: $0 [cli|full|dwm|uninstall]" >&2; exit 1 ;;
 esac
 
 echo "done."

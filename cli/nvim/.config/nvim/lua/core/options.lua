@@ -27,6 +27,7 @@ vim.o.foldmethod = "manual"
 vim.o.foldlevel = 99
 vim.o.foldcolumn = "0"
 vim.opt.clipboard = "unnamedplus"
+-- locally nvim picks xclip on its own, over ssh use OSC 52
 if vim.env.SSH_TTY then
   vim.g.clipboard = {
     name = "OSC 52",
@@ -38,13 +39,6 @@ if vim.env.SSH_TTY then
       ["+"] = require("vim.ui.clipboard.osc52").paste("+"),
       ["*"] = require("vim.ui.clipboard.osc52").paste("*"),
     },
-  }
-else
-  vim.g.clipboard = {
-    name = "wl-clipboard",
-    copy = { ["+"] = "wl-copy --trim-newline", ["*"] = "wl-copy --trim-newline" },
-    paste = { ["+"] = "wl-paste --no-newline", ["*"] = "wl-paste --no-newline" },
-    cache_enabled = 1,
   }
 end
 vim.o.showcmd = true

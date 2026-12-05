@@ -7,7 +7,6 @@ setopt HIST_IGNORE_SPACE
 setopt SHARE_HISTORY
 
 # Session variables
-export QT_QPA_PLATFORM="wayland"
 export EDITOR="nvim"
 export VISUAL="nvim"
 export SUDO_EDITOR="nvim"
