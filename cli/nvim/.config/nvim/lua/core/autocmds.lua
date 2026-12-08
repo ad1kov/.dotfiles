@@ -51,17 +51,38 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     callback = function() vim.hl.on_yank() end,
 })
 
--- transparent backgrounds
+-- transparent backgrounds: kitty's grey shows through everywhere the theme would paint its own bg
+local function clear_bg(name, hl)
+    hl = hl or vim.api.nvim_get_hl(0, { name = name })
+    if hl.link then
+        return
+    end
+    hl.bg, hl.ctermbg = nil, nil
+    vim.api.nvim_set_hl(0, name, hl)
+end
+
 vim.api.nvim_create_autocmd("ColorScheme", {
     callback = function()
-        local transparent = {
-            "Normal", "NormalFloat", "FloatBorder", "FloatTitle", "FloatFooter",
-            "NormalNC", "Pmenu", "PmenuSbar", "SignColumn", "StatusLine",
-            "StatusLineNC", "WinSeparator", "SnacksNormal", "SnacksBorder", "SnacksBackdrop",
-        }
-        for _, hl in ipairs(transparent) do
-            vim.api.nvim_set_hl(0, hl, { bg = "NONE" })
+        -- any background darker than kitty's grey (#121113): the theme's black bg and near-black patches
+        for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+            if hl.bg and not hl.link then
+                local r, g, b = math.floor(hl.bg / 65536), math.floor(hl.bg / 256) % 256, hl.bg % 256
+                if (r + g + b) / 3 < 0x13 then
+                    clear_bg(name, hl)
+                end
+            end
         end
+        -- floats, popups and bars that should blend in even when the theme gives them a lighter bg
+        for _, name in ipairs({
+            "Normal", "NormalNC", "NormalFloat", "FloatBorder", "FloatTitle", "FloatFooter",
+            "Pmenu", "PmenuSbar", "SignColumn", "StatusLine", "StatusLineNC", "TabLine",
+            "TabLineFill", "WinBar", "WinBarNC", "WinSeparator",
+            "SnacksNormal", "SnacksBorder", "SnacksBackdrop",
+        }) do
+            clear_bg(name)
+        end
+        -- cursor line slightly lighter than the background instead of a dark band
+        vim.api.nvim_set_hl(0, "CursorLine", { bg = "#1c1c1e" })
         vim.diagnostic.config({ signs = false, virtual_text = true })
     end,
 })
