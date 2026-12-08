@@ -57,19 +57,36 @@ return {
             },
             dashboard = {
                 enabled = true,
+                -- keys are the same leader maps as everywhere else, shown as [leader + ff]
+                formats = {
+                    key = function(item)
+                        return { { "[", hl = "special" }, { (item.key:gsub("<leader>", "leader + ")), hl = "key" }, { "]", hl = "special" } }
+                    end,
+                },
                 preset = {
                     header = [[
-██╗  ██╗ █████╗ ██████╗  █████╗ ███╗   ███╗
-██║ ██╔╝██╔══██╗██╔══██╗██╔══██╗████╗ ████║
-█████╔╝ ███████║██║  ██║███████║██╔████╔██║
-██╔═██╗ ██╔══██║██║  ██║██╔══██║██║╚██╔╝██║
-██║  ██╗██║  ██║██████╔╝██║  ██║██║ ╚═╝ ██║
-╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝     ╚═╝
+            █                                                █            
+             █    █                                         █   █         
+             ██    █                                  █    █   █          
+          █  █      █                █       █   █   █     █  █           
+           █ █    ██  █     █   █    █       █      █      ███            
+           ████   █    █████  █████   █     █    █  ██     ████           
+            ██ █  ██  ██     █     █  █     █   ██  ███   █ ██            
+            ██  █ ██  █████  █     █  ██   ██    █  ██ █ █  ██            
+            ██   ███  ██     █     █  ███ ███    █  ██ ███  ██            
+            ██    ██  ██   █ ██   ██   █████    ██  ██  █   ███           
+            ██     █  █████    ███      ███    ██  ████     ███           
+           ███     █    █  █  █          █    █     █       ███           
+          ██ ██     ██   █     █          █        █       ██  ██         
+         █     █     █                     █      █       █     █         
+        █       █     █                          █       █       █        
+         █       █                                      █         █       
+          █                                            █         █        
                 ]],
                     keys = {
                         {
                             icon = " ",
-                            key = "f",
+                            key = "<leader>ff",
                             desc = "Find File",
                             action = function()
                                 Snacks.picker.files()
@@ -77,7 +94,7 @@ return {
                         },
                         {
                             icon = " ",
-                            key = "r",
+                            key = "<leader>fr",
                             desc = "Recent Files",
                             action = function()
                                 Snacks.picker.recent()
@@ -85,7 +102,7 @@ return {
                         },
                         {
                             icon = " ",
-                            key = "g",
+                            key = "<leader>fg",
                             desc = "Live Grep",
                             action = function()
                                 Snacks.picker.grep()
@@ -93,21 +110,20 @@ return {
                         },
                         {
                             icon = " ",
-                            key = "c",
-                            desc = "Config Files",
+                            key = "<leader>fc",
+                            desc = "Find Config",
                             action = function()
                                 Snacks.picker.files({ dirs = { config_dir } })
                             end,
                         },
                         {
                             icon = " ",
-                            key = "s",
-                            desc = "Search Config",
+                            key = "<leader>fC",
+                            desc = "Grep Config",
                             action = function()
                                 Snacks.picker.grep({ dirs = { config_dir } })
                             end,
                         },
-                        { icon = " ", key = "q", desc = "Quit", action = ":qa" },
                     },
                 },
                 sections = {

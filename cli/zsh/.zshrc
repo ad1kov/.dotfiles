@@ -25,6 +25,15 @@ compinit
 
 # Plugins
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+# black-metal emperor has no real red/green: valid commands teal-green, unknown ones purple + underline
+ZSH_HIGHLIGHT_STYLES[command]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[builtin]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[alias]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[suffix-alias]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[function]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[precommand]='fg=#5f8787,underline'
+ZSH_HIGHLIGHT_STYLES[hashed-command]='fg=#5f8787'
+ZSH_HIGHLIGHT_STYLES[unknown-token]='fg=#A8A1DE,underline'
 
 # fzf
 [ -f /usr/share/fzf/shell/key-bindings.zsh ] && source /usr/share/fzf/shell/key-bindings.zsh
