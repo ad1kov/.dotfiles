@@ -11,14 +11,14 @@ net() {
 		if [ "$(cat "$d/operstate")" = up ]; then
 			# link quality is out of 70
 			q=$(awk -v i="${d##*/}:" '$1 == i { print int($3) }' /proc/net/wireless)
-			echo "w $(( ${q:-0} * 100 / 70 ))%"
+			echo "net $(( ${q:-0} * 100 / 70 ))%"
 			return
 		fi
 	done
 	for d in /sys/class/net/e*; do
 		[ "$(cat "$d/operstate" 2>/dev/null)" = up ] && { echo "eth"; return; }
 	done
-	echo "w off"
+	echo "net off"
 }
 
 bt() {
